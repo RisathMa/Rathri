@@ -1,0 +1,6 @@
+{
+  "name": "Rathri: 5 Missions",
+  "description": "Atmospheric 3D Sri Lankan folklore survival-horror game set across five haunted village missions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
