@@ -1,25 +1,33 @@
 import { useState, type FormEvent } from 'react';
-import { Lock, Play, Volume2, VolumeX, Compass, Check, KeyRound, Unlock } from 'lucide-react';
+import { Lock, Play, Volume2, VolumeX, Compass, Check, KeyRound, Languages } from 'lucide-react';
 import { MISSIONS, checkDevUnlockPassword, formatTimer } from '../game/rules';
-import type { MissionId, SaveData } from '../game/types';
+import { UI_STRINGS, getMissionText } from '../game/i18n';
+import type { Language, MissionId, SaveData } from '../game/types';
 
 interface TitleOverlayProps {
   save: SaveData;
+  language: Language;
   touchMode: boolean;
   onStartMission: (id: MissionId) => void;
   onUnlockAllMissions: () => void;
+  onLockMissions: () => void;
+  onChangeLanguage: (lang: Language) => void;
   onToggleHardMode: () => void;
   onToggleMute: () => void;
 }
 
 export function TitleOverlay({
   save,
+  language,
   touchMode,
   onStartMission,
   onUnlockAllMissions,
+  onLockMissions,
+  onChangeLanguage,
   onToggleHardMode,
   onToggleMute,
 }: TitleOverlayProps) {
+  const t = UI_STRINGS[language];
   const [showSelect, setShowSelect] = useState(false);
   const [showPasswordBox, setShowPasswordBox] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
@@ -35,14 +43,14 @@ export function TitleOverlay({
 
   const handlePasswordSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const result = checkDevUnlockPassword(passwordInput, wrongAttempts);
+    const result = checkDevUnlockPassword(passwordInput, wrongAttempts, language);
     if (result.ok) {
       onUnlockAllMissions();
       setShowPasswordBox(false);
       setPasswordInput('');
       setUnlockFeedback({
         ok: true,
-        message: 'Password accepted! All 6 missions are now unlocked.',
+        message: t.unlockAccepted,
       });
     } else {
       setWrongAttempts((n) => n + 1);
@@ -57,6 +65,16 @@ export function TitleOverlay({
     }
   };
 
+  const handleLockMissions = () => {
+    onLockMissions();
+    setShowPasswordBox(false);
+    setPasswordInput('');
+    setUnlockFeedback({
+      ok: true,
+      message: t.lockedBackMessage,
+    });
+  };
+
   return (
     <div className="fixed inset-0 z-20 flex flex-col justify-between p-[max(1rem,env(safe-area-inset-top))] sm:p-6 md:p-10 pb-[max(1rem,env(safe-area-inset-bottom))] pointer-events-none overflow-y-auto allow-scroll">
       {/* Subtle scrim on left third for razor-sharp typography over the dusk village tour */}
@@ -68,16 +86,60 @@ export function TitleOverlay({
         }}
       />
 
-      {/* Top row utility controls */}
-      <div className="relative z-10 flex items-center justify-end gap-3 shrink-0">
+      {/* Top row utility controls: Language switcher (English / සිංහල) + Mute */}
+      <div className="relative z-10 flex items-center justify-end gap-2.5 shrink-0 pointer-events-auto">
+        <div
+          className="flex items-center border border-[#c99b4f]/40 bg-[#120d0a]/85"
+          role="group"
+          aria-label="Language"
+        >
+          <span className="px-2 text-[#d4a964] flex items-center" aria-hidden="true">
+            <Languages className="w-3.5 h-3.5" />
+          </span>
+          <button
+            type="button"
+            data-testid="lang-en-btn"
+            aria-pressed={language === 'en'}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onChangeLanguage('en');
+              setUnlockFeedback(null);
+            }}
+            className={`px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              language === 'en'
+                ? 'bg-[#c98836] text-[#110b06] font-semibold'
+                : 'text-[#efe4d0] hover:text-[#ffd382]'
+            }`}
+          >
+            English
+          </button>
+          <button
+            type="button"
+            data-testid="lang-si-btn"
+            aria-pressed={language === 'si'}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onChangeLanguage('si');
+              setUnlockFeedback(null);
+            }}
+            className={`px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              language === 'si'
+                ? 'bg-[#c98836] text-[#110b06] font-semibold'
+                : 'text-[#efe4d0] hover:text-[#ffd382]'
+            }`}
+          >
+            සිංහල
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={(e) => {
             e.currentTarget.blur();
             onToggleMute();
           }}
-          aria-label={save.muted ? 'Unmute audio' : 'Mute audio'}
-          className="pointer-events-auto flex items-center justify-center w-10 h-10 border border-[#c99b4f]/35 bg-[#120d0a]/80 text-[#efe4d0] hover:border-[#e6b45c] hover:text-[#ffd382] transition-colors cursor-pointer"
+          aria-label={save.muted ? t.unmuteAudioAria : t.muteAudioAria}
+          className="flex items-center justify-center w-10 h-10 border border-[#c99b4f]/35 bg-[#120d0a]/80 text-[#efe4d0] hover:border-[#e6b45c] hover:text-[#ffd382] transition-colors cursor-pointer"
         >
           {save.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
         </button>
@@ -87,12 +149,12 @@ export function TitleOverlay({
       <div className="relative z-10 max-w-xl my-auto py-3 fade-in-ui">
         {!showSelect ? (
           <>
-            {/* Bespoke inline SVG crest & title emblem */}
+            {/* Bespoke inline SVG crest & title emblem — ALWAYS kept in English per user request */}
             <svg
               viewBox="0 0 420 116"
               className="w-full max-w-[300px] sm:max-w-[390px] [@media(max-height:520px)]:max-w-[260px] h-auto mb-2 sm:mb-3 overflow-visible"
               role="img"
-              aria-label="Rathri — Amuthu Rathriya"
+              aria-label="Rathri — Amuthu Rathriya · 6 Missions"
             >
               {/* Oil lamp flame motif */}
               <path
@@ -133,8 +195,7 @@ export function TitleOverlay({
             </svg>
 
             <p className="text-sm sm:text-[15px] leading-relaxed text-[#d9ccb6]/90 max-w-md mb-5 sm:mb-8 [@media(max-height:520px)]:mb-4 hud-text-shadow">
-              Survival horror set among misty coconut estates, clay huts, and old folklore
-              crossroads. Keep your oil lamp burning until dawn.
+              {t.description}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pointer-events-auto">
@@ -148,7 +209,7 @@ export function TitleOverlay({
                 className="flex items-center gap-2.5 px-6 sm:px-7 py-3 sm:py-3.5 bg-[#c98836] hover:bg-[#dc9b45] text-[#110b06] font-display font-bold text-sm tracking-widest transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Play className="w-4 h-4 fill-current" />
-                Start Mission 1
+                {t.startMission1}
               </button>
 
               <button
@@ -161,12 +222,12 @@ export function TitleOverlay({
                 className="flex items-center gap-2 px-5 py-3 sm:py-3.5 border border-[#c99b4f]/45 bg-[#140e0b]/85 hover:border-[#e6b45c] text-[#efe4d0] text-sm font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Compass className="w-4 h-4 text-[#d4a964]" />
-                Select Mission
+                {t.selectMission}
               </button>
             </div>
 
-            {/* Quiet Hard Mode toggle */}
-            <div className="mt-4 sm:mt-5 pointer-events-auto">
+            {/* Quiet Hard Mode toggle + Lock Missions button when all missions are unlocked */}
+            <div className="mt-4 sm:mt-5 pointer-events-auto flex flex-wrap items-center gap-4">
               <button
                 type="button"
                 onClick={onToggleHardMode}
@@ -180,15 +241,27 @@ export function TitleOverlay({
                       : 'bg-transparent border-[#c99b4f]/50'
                   }`}
                 />
-                <span>Hard Mode — Hide radar minimap</span>
+                <span>{t.hardModeLabel}</span>
               </button>
+
+              {allUnlocked && (
+                <button
+                  type="button"
+                  data-testid="home-lock-missions-btn"
+                  onClick={handleLockMissions}
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-[#d4604d]/65 bg-[#261210]/90 text-xs text-[#fad5cf] hover:border-[#f08b7a] hover:bg-[#331714] transition-colors cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5 text-[#f08b7a]" />
+                  <span>{t.lockMissions}</span>
+                </button>
+              )}
             </div>
           </>
         ) : (
           <div className="pointer-events-auto bg-[#100b08]/94 border border-[#c99b4f]/35 p-4 sm:p-6 w-full max-w-lg fade-in-ui">
             <div className="flex items-center justify-between border-b border-[#c99b4f]/20 pb-3 mb-3">
               <h2 className="font-display text-base sm:text-lg tracking-widest text-[#f5e7ce]">
-                Choose Mission
+                {t.chooseMission}
               </h2>
               <button
                 type="button"
@@ -198,12 +271,13 @@ export function TitleOverlay({
                 }}
                 className="text-xs text-[#d4a964] hover:text-[#f5e7ce] cursor-pointer px-2 py-1"
               >
-                Back
+                {t.back}
               </button>
             </div>
 
             <div className="space-y-2 max-h-[52dvh] overflow-y-auto allow-scroll pr-1">
               {MISSIONS.map((m) => {
+                const mt = getMissionText(m.id, m, language);
                 const unlocked = m.id <= save.unlockedMission;
                 const completed = save.completed.includes(m.id);
                 const best = save.bestTimes[m.id];
@@ -225,18 +299,20 @@ export function TitleOverlay({
                           {m.code}.
                         </span>
                         <span className="font-semibold text-sm text-[#f5e7ce] truncate">
-                          {m.title}
+                          {mt.title}
                         </span>
                         {completed && <Check className="w-3.5 h-3.5 text-[#d4a964] shrink-0" />}
                       </div>
                       <div className="text-xs text-[#b8a992] mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span>{m.timeLabel}</span>
+                        <span>{mt.timeLabel}</span>
                         <span aria-hidden="true">·</span>
-                        <span>{m.implementedLevel === 'full' ? 'Full chapter' : 'Preview chapter'}</span>
+                        <span>{m.implementedLevel === 'full' ? t.fullChapter : t.previewChapter}</span>
                         {best !== undefined && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono-num text-[#d4a964]">Best {formatTimer(best)}</span>
+                            <span className="font-mono-num text-[#d4a964]">
+                              {t.best} {formatTimer(best)}
+                            </span>
                           </>
                         )}
                       </div>
@@ -247,14 +323,19 @@ export function TitleOverlay({
               })}
             </div>
 
-            {/* Dev unlock all missions password gate */}
+            {/* Dev unlock all missions password gate + Lock Missions button */}
             <div className="mt-3 pt-3 border-t border-[#c99b4f]/20 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#a99a82]">
                 {allUnlocked ? (
-                  <span className="flex items-center gap-1.5 text-[#d4a964]">
-                    <Unlock className="w-3.5 h-3.5" />
-                    All missions unlocked
-                  </span>
+                  <button
+                    type="button"
+                    data-testid="lock-missions-btn"
+                    onClick={handleLockMissions}
+                    className="flex items-center gap-1.5 px-3 py-1.5 border border-[#d4604d]/65 bg-[#261210] text-[#fad5cf] hover:border-[#f08b7a] hover:bg-[#331714] transition-colors cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-[#f08b7a]" />
+                    <span>{t.lockMissions}</span>
+                  </button>
                 ) : (
                   <button
                     type="button"
@@ -266,11 +347,11 @@ export function TitleOverlay({
                     className="flex items-center gap-1.5 hover:text-[#f5e7ce] transition-colors cursor-pointer"
                   >
                     <KeyRound className="w-3.5 h-3.5 text-[#d4a964]" />
-                    <span>Dev unlock all missions</span>
+                    <span>{t.devUnlockBtn}</span>
                   </button>
                 )}
                 <span className="font-mono-num">
-                  Saved {save.completed.length} / 6
+                  {t.saved} {save.completed.length} / 6
                 </span>
               </div>
 
@@ -283,7 +364,7 @@ export function TitleOverlay({
                     htmlFor="dev-unlock-password"
                     className="block text-[11px] uppercase tracking-wider text-[#d4a964]"
                   >
-                    Enter password to unlock all missions
+                    {t.enterPasswordLabel}
                   </label>
                   <div className="flex items-center gap-2">
                     <input
@@ -294,14 +375,14 @@ export function TitleOverlay({
                       autoFocus
                       value={passwordInput}
                       onChange={(e) => setPasswordInput(e.target.value)}
-                      placeholder="Password"
+                      placeholder={t.passwordPlaceholder}
                       className="flex-1 min-w-0 px-3 py-2 bg-[#0d0907] border border-[#c99b4f]/40 text-sm text-[#f5e7ce] font-mono-num placeholder:text-[#6f614d] focus:outline-none focus:border-[#e6b45c]"
                     />
                     <button
                       type="submit"
                       className="px-4 py-2 bg-[#c98836] hover:bg-[#dc9b45] text-[#110b06] text-xs font-display font-bold tracking-wider cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      Unlock
+                      {t.unlockBtn}
                     </button>
                     <button
                       type="button"
@@ -312,7 +393,7 @@ export function TitleOverlay({
                       }}
                       className="px-2.5 py-2 border border-white/15 text-[#cbbda4] hover:text-[#f5e7ce] text-xs cursor-pointer shrink-0"
                     >
-                      Cancel
+                      {t.cancelBtn}
                     </button>
                   </div>
                 </form>
@@ -349,16 +430,10 @@ export function TitleOverlay({
         )}
       </div>
 
-      {/* Bottom control hint line adapted for mobile vs desktop */}
+      {/* Bottom control hint line — desktop keyboard hint ALWAYS kept in English per user request */}
       <div className="relative z-10 text-[11px] sm:text-xs text-[#cbbda4]/85 tracking-wide hud-text-shadow flex flex-wrap items-center gap-x-2.5 gap-y-1 shrink-0">
         {touchMode ? (
-          <>
-            <span>Left thumb Move</span>
-            <span aria-hidden="true">·</span>
-            <span>Right thumb Look</span>
-            <span aria-hidden="true">·</span>
-            <span>Tap buttons for Jump, Run, Hit, Lamp &amp; Use</span>
-          </>
+          <span>{t.touchHint}</span>
         ) : (
           <>
             <span>WASD Move</span>

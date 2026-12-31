@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Flame, Pause, Volume2, VolumeX, ArrowUp, Zap, Sword } from 'lucide-react';
-import type { HudSnapshot } from '../game/types';
+import { UI_STRINGS, getMissionText, translateRuntimeText } from '../game/i18n';
+import { getMissionMeta } from '../game/rules';
+import type { HudSnapshot, Language } from '../game/types';
 
 interface HudOverlayProps {
   hud: HudSnapshot;
+  language: Language;
   touchMode: boolean;
   onToggleMute: () => void;
   onPause: () => void;
@@ -14,6 +17,7 @@ interface HudOverlayProps {
 
 export function HudOverlay({
   hud,
+  language,
   touchMode,
   onToggleMute,
   onPause,
@@ -21,6 +25,11 @@ export function HudOverlay({
   onToggleRun,
   onHit,
 }: HudOverlayProps) {
+  const t = UI_STRINGS[language];
+  const meta = getMissionMeta(hud.missionId);
+  const mText = getMissionText(hud.missionId, meta, language);
+  const captionText = translateRuntimeText(hud.caption, language);
+  const interactText = translateRuntimeText(hud.interactPrompt, language);
   const radarRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -144,8 +153,8 @@ export function HudOverlay({
 
       {/* Top-Left: Objective + Village Time */}
       <div className="absolute top-[max(0.85rem,env(safe-area-inset-top))] left-[max(0.85rem,env(safe-area-inset-left))] md:top-6 md:left-6 max-w-[62vw] md:max-w-xs hud-text-shadow">
-        <div className="text-[10px] md:text-[11px] tracking-[0.16em] text-[#d4a964] font-display uppercase truncate">
-          Mission {hud.missionId} · {hud.missionTitle}
+        <div className="text-[10px] md:text-[11px] tracking-[0.14em] text-[#d4a964] font-display uppercase truncate">
+          {t.missionWord} {hud.missionId} · {mText.title}
         </div>
         <div className="flex items-baseline gap-2.5 md:gap-3 mt-1">
           <span
@@ -154,19 +163,19 @@ export function HudOverlay({
           >
             {hud.progress} / {hud.target}
           </span>
-          <span className="text-[11px] md:text-xs text-[#d6c6ad]">{hud.objectiveText}</span>
+          <span className="text-[11px] md:text-xs text-[#d6c6ad]">{mText.objectiveLabel}</span>
         </div>
         <div className="mt-1 text-[11px] md:text-xs font-mono-num text-[#cbbda4] flex items-center gap-2">
           <span>{hud.clockText}</span>
           <span aria-hidden="true">·</span>
           <span>
             {hud.missionId === 6
-              ? 'Blood moon'
+              ? t.bloodMoon
               : hud.nightProgress > 0.72
-                ? 'Deep night'
+                ? t.deepNight
                 : hud.nightProgress > 0.35
-                  ? 'Dusk fading'
-                  : 'Dusk'}
+                  ? t.duskFading
+                  : t.dusk}
           </span>
         </div>
       </div>
@@ -177,7 +186,7 @@ export function HudOverlay({
           <button
             type="button"
             tabIndex={-1}
-            aria-label={hud.muted ? 'Unmute audio' : 'Mute audio'}
+            aria-label={hud.muted ? t.unmuteAudioAria : t.muteAudioAria}
             onClick={(e) => {
               e.currentTarget.blur();
               onToggleMute();
@@ -189,7 +198,7 @@ export function HudOverlay({
           <button
             type="button"
             tabIndex={-1}
-            aria-label="Pause game"
+            aria-label={t.pauseGameAria}
             onClick={(e) => {
               e.currentTarget.blur();
               onPause();
@@ -219,7 +228,7 @@ export function HudOverlay({
       >
         <div>
           <div className="flex items-center justify-between text-[11px] text-[#d6c6ad] mb-1">
-            <span>Stamina</span>
+            <span>{t.stamina}</span>
             <span className="font-mono-num">{Math.round(hud.stamina)}</span>
           </div>
           <div className="relative h-2 bg-[#120d0a]/85 border border-[#c99b4f]/30 overflow-hidden">
@@ -240,7 +249,7 @@ export function HudOverlay({
               <Flame
                 className={`w-3.5 h-3.5 ${hud.lampOn ? 'text-[#f5a442]' : 'text-[#6e6354]'}`}
               />
-              <span>Lamp {hud.lampOn ? '(On)' : '(Off)'}</span>
+              <span>{hud.lampOn ? t.lampOn : t.lampOff}</span>
             </span>
             <span className="font-mono-num">{Math.round(hud.oil)}</span>
           </div>
@@ -268,7 +277,7 @@ export function HudOverlay({
                 data-testid="hit-freeze-timer"
                 className="inline-block px-3.5 py-1 bg-[#12202b]/92 border border-[#72b9e0]/80 text-xs font-mono-num tracking-wide text-[#bfe6fa]"
               >
-                Hit Frozen · {hud.hitFreezeSeconds.toFixed(1)}s
+                {t.hitFrozenBadge} · {hud.hitFreezeSeconds.toFixed(1)}s
               </div>
             )}
             {hud.playerSlowSeconds > 0 && (
@@ -276,7 +285,7 @@ export function HudOverlay({
                 data-testid="slow-timer"
                 className="inline-block px-3.5 py-1 bg-[#291311]/92 border border-[#d65b4c]/80 text-xs font-mono-num tracking-wide text-[#f7c1ba]"
               >
-                Slowed · {hud.playerSlowSeconds.toFixed(1)}s
+                {t.slowedBadge} · {hud.playerSlowSeconds.toFixed(1)}s
               </div>
             )}
             {hud.enemyDistractedSeconds > 0 && (
@@ -284,19 +293,19 @@ export function HudOverlay({
                 data-testid="distract-timer"
                 className="inline-block px-3.5 py-1 bg-[#291a0d]/92 border border-[#f5a442]/80 text-xs font-mono-num tracking-wide text-[#ffd894]"
               >
-                Enemy distracted · {hud.enemyDistractedSeconds.toFixed(1)}s
+                {t.enemyDistractedBadge} · {hud.enemyDistractedSeconds.toFixed(1)}s
               </div>
             )}
           </div>
         )}
-        {hud.interactPrompt && (
+        {interactText && (
           <div className="inline-block px-4 py-1.5 bg-[#120d0a]/88 border border-[#d4a964]/60 text-xs font-medium tracking-wide text-[#f5e7ce]">
-            {hud.interactPrompt}
+            {interactText}
           </div>
         )}
-        {hud.caption && (
+        {captionText && (
           <p className="text-xs md:text-[15px] italic text-[#f0e3cb] hud-text-shadow leading-snug">
-            “{hud.caption}”
+            “{captionText}”
           </p>
         )}
       </div>
@@ -307,7 +316,7 @@ export function HudOverlay({
         <button
           type="button"
           tabIndex={-1}
-          aria-label="Jump"
+          aria-label={t.jumpAria}
           onClick={(e) => {
             e.currentTarget.blur();
             onJump();
@@ -319,14 +328,14 @@ export function HudOverlay({
           }`}
         >
           <ArrowUp className="w-3.5 h-3.5 text-[#d4a964]" />
-          <span>Jump</span>
+          <span>{t.jump}</span>
           <span className="text-[10px] text-[#a99a82] font-mono-num ml-0.5">[Space]</span>
         </button>
 
         <button
           type="button"
           tabIndex={-1}
-          aria-label={hud.runToggleOn ? 'Stop running' : 'Run'}
+          aria-label={hud.runToggleOn ? t.stopRunAria : t.runAria}
           aria-pressed={hud.runToggleOn}
           onClick={(e) => {
             e.currentTarget.blur();
@@ -339,7 +348,7 @@ export function HudOverlay({
           }`}
         >
           <Zap className={`w-3.5 h-3.5 ${hud.runToggleOn ? 'text-[#110b06]' : 'text-[#d4a964]'}`} />
-          <span>Run</span>
+          <span>{t.run}</span>
           <span
             className={`text-[10px] font-mono-num ml-0.5 ${
               hud.runToggleOn ? 'text-[#2e1b08]' : 'text-[#a99a82]'
@@ -353,7 +362,7 @@ export function HudOverlay({
           type="button"
           tabIndex={-1}
           disabled={hud.hitFreezeSeconds > 0}
-          aria-label={hud.hitFreezeSeconds > 0 ? 'Hit frozen' : 'Hit enemy'}
+          aria-label={hud.hitFreezeSeconds > 0 ? t.hitFrozenAria : t.hitAria}
           onClick={(e) => {
             e.currentTarget.blur();
             onHit();
@@ -369,10 +378,10 @@ export function HudOverlay({
           <Sword className={`w-3.5 h-3.5 ${hud.hitFreezeSeconds > 0 ? 'text-[#72b9e0]' : 'text-[#f5a442]'}`} />
           <span>
             {hud.hitFreezeSeconds > 0
-              ? `Frozen ${Math.ceil(hud.hitFreezeSeconds)}s`
+              ? `${t.frozen} ${Math.ceil(hud.hitFreezeSeconds)}s`
               : hud.missionId === 6
-                ? `Hit ${hud.hitCount}/11`
-                : 'Hit'}
+                ? `${t.hit} ${hud.hitCount}/11`
+                : t.hit}
           </span>
           {hud.hitFreezeSeconds <= 0 && (
             <span className="text-[10px] text-[#a99a82] font-mono-num ml-0.5">[Q]</span>

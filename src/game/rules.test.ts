@@ -19,6 +19,7 @@ import {
   getPlayerMoveSpeed,
   groundHeightAt,
   isPlayerLookingAt,
+  lockMissionsToProgress,
   parseSaveData,
   recordMissionCompletion,
   resolveCircleCollisions,
@@ -30,6 +31,7 @@ import {
   tryHitThreat,
   updateStaminaAndOil,
 } from './rules';
+import { translateRuntimeText } from './i18n';
 import type { CowState, ThreatState } from './types';
 
 test('clampDt caps large frame spikes and rejects invalid values', () => {
@@ -387,4 +389,30 @@ test('Dev unlock password accepts 090507 and returns funny play-all reaction on 
   if (!w0.ok && !w1.ok) {
     assert.notEqual(w0.message, w1.message);
   }
+
+  const siWrong = checkDevUnlockPassword('999999', 0, 'si');
+  assert.equal(siWrong.ok, false);
+  if (!siWrong.ok) {
+    assert.ok(siWrong.emoji.length > 0);
+    assert.match(siWrong.message, /මෙහෙයුම්/);
+  }
+});
+
+test('lockMissionsToProgress relocks dev-unlocked missions back to earned progress', () => {
+  const fresh = { ...defaultSaveData(), unlockedMission: 6 as const, devUnlocked: true };
+  const relockedFresh = lockMissionsToProgress(fresh);
+  assert.equal(relockedFresh.unlockedMission, 1);
+  assert.equal(relockedFresh.devUnlocked, false);
+
+  const earned2 = recordMissionCompletion(defaultSaveData(), 1, 80);
+  const devEarned2 = { ...earned2, unlockedMission: 6 as const, devUnlocked: true };
+  const relocked2 = lockMissionsToProgress(devEarned2);
+  assert.equal(relocked2.unlockedMission, 2);
+  assert.equal(relocked2.devUnlocked, false);
+
+  assert.equal(
+    translateRuntimeText('Swing missed (3/11 before freeze).', 'si'),
+    'පහර වැදුණේ නෑ (අවහිර වීමට 3/11).'
+  );
+  assert.equal(translateRuntimeText('The oil lamp is dry.', 'en'), 'The oil lamp is dry.');
 });

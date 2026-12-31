@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --font-display: 'Cinzel', Georgia, serif;
-  --font-body: 'Lora', Georgia, serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-display: 'Cinzel', 'Noto Sans Sinhala', Georgia, serif;
+  --font-body: 'Lora', 'Noto Sans Sinhala', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', 'Noto Sans Sinhala', ui-monospace, monospace;
 }
 
 html,

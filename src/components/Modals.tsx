@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { MISSIONS, formatTimer } from '../game/rules';
-import type { MissionId, QualityLevel, RunSummary, SaveData } from '../game/types';
+import { MISSIONS, formatTimer, getMissionMeta } from '../game/rules';
+import { UI_STRINGS, getMissionText, translateRuntimeText } from '../game/i18n';
+import type { Language, MissionId, QualityLevel, RunSummary, SaveData } from '../game/types';
 
 export type TouchControlsMode = 'auto' | 'on' | 'off';
 
 interface PauseModalProps {
   missionId: MissionId;
   save: SaveData;
+  language: Language;
   touchControlsMode: TouchControlsMode;
   onCycleTouchControls: () => void;
   onResume: () => void;
@@ -21,6 +23,7 @@ interface PauseModalProps {
 export function PauseModal({
   missionId,
   save,
+  language,
   touchControlsMode,
   onCycleTouchControls,
   onResume,
@@ -31,15 +34,19 @@ export function PauseModal({
   onToggleHardMode,
   onToggleMute,
 }: PauseModalProps) {
+  const t = UI_STRINGS[language];
   const [showDev, setShowDev] = useState(false);
+
+  const qualityLabel = (q: QualityLevel) => (q === 'low' ? t.low : q === 'medium' ? t.medium : t.high);
+  const touchLabel = (m: TouchControlsMode) => (m === 'auto' ? t.auto : m === 'on' ? t.on : t.off);
 
   return (
     <div className="fixed inset-0 z-30 bg-[#080605]/80 flex items-center justify-center p-4 overflow-y-auto allow-scroll">
       <div className="w-full max-w-sm max-h-[92dvh] overflow-y-auto allow-scroll bg-[#120c09] border border-[#c99b4f]/40 p-5 sm:p-6 fade-in-ui">
-        <div className="text-xs tracking-[0.2em] text-[#d4a964] font-display uppercase mb-1">
-          Mission {missionId}
+        <div className="text-xs tracking-[0.18em] text-[#d4a964] font-display uppercase mb-1">
+          {t.missionWord} {missionId}
         </div>
-        <h2 className="font-display text-2xl tracking-widest text-[#f5e7ce] mb-5">Paused</h2>
+        <h2 className="font-display text-2xl tracking-widest text-[#f5e7ce] mb-5">{t.paused}</h2>
 
         <div className="space-y-2.5">
           <button
@@ -47,27 +54,27 @@ export function PauseModal({
             onClick={onResume}
             className="w-full py-3 bg-[#c98836] hover:bg-[#dc9b45] text-[#110b06] font-display font-bold text-sm tracking-widest cursor-pointer transition-colors"
           >
-            Resume
+            {t.resume}
           </button>
           <button
             type="button"
             onClick={onRestart}
             className="w-full py-2.5 border border-[#c99b4f]/35 hover:border-[#e6b45c] text-[#efe4d0] text-sm cursor-pointer transition-colors"
           >
-            Restart Mission
+            {t.restartMission}
           </button>
           <button
             type="button"
             onClick={onTitle}
             className="w-full py-2.5 border border-white/15 hover:border-white/35 text-[#cbbda4] text-sm cursor-pointer transition-colors"
           >
-            Return to Title
+            {t.returnToTitle}
           </button>
         </div>
 
         <div className="mt-5 pt-4 border-t border-[#c99b4f]/20 space-y-3 text-xs text-[#cbbda4]">
-          <div className="flex items-center justify-between">
-            <span>Graphics Quality</span>
+          <div className="flex items-center justify-between gap-2">
+            <span>{t.graphicsQuality}</span>
             <div className="flex gap-1">
               {(['low', 'medium', 'high'] as QualityLevel[]).map((q) => (
                 <button
@@ -80,34 +87,34 @@ export function PauseModal({
                       : 'border-white/15 text-[#9c8c76]'
                   }`}
                 >
-                  {q}
+                  {qualityLabel(q)}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="flex items-center justify-between">
-            <span>Audio</span>
+            <span>{t.audio}</span>
             <button type="button" onClick={onToggleMute} className="text-[#d4a964] hover:text-[#f5e7ce] cursor-pointer">
-              {save.muted ? 'Muted' : 'On'}
+              {save.muted ? t.muted : t.on}
             </button>
           </div>
 
           <div className="flex items-center justify-between">
-            <span>Hard Mode (No Radar)</span>
+            <span>{t.hardModeShort}</span>
             <button type="button" onClick={onToggleHardMode} className="text-[#d4a964] hover:text-[#f5e7ce] cursor-pointer">
-              {save.hardMode ? 'On' : 'Off'}
+              {save.hardMode ? t.on : t.off}
             </button>
           </div>
 
           <div className="flex items-center justify-between">
-            <span>Touch Controls</span>
+            <span>{t.touchControls}</span>
             <button
               type="button"
               onClick={onCycleTouchControls}
               className="text-[#d4a964] hover:text-[#f5e7ce] capitalize cursor-pointer"
             >
-              {touchControlsMode}
+              {touchLabel(touchControlsMode)}
             </button>
           </div>
 
@@ -117,7 +124,7 @@ export function PauseModal({
               onClick={() => setShowDev((v) => !v)}
               className="text-[#9c8c76] hover:text-[#f5e7ce] cursor-pointer"
             >
-              {showDev ? 'Hide Mission Jump (Dev)' : 'Mission Jump (Dev)'}
+              {showDev ? t.hideDevJump : t.showDevJump}
             </button>
             {showDev && (
               <div className="mt-2 grid grid-cols-6 gap-1.5">
@@ -146,6 +153,7 @@ export function PauseModal({
 
 interface SummaryModalProps {
   summary: RunSummary;
+  language: Language;
   onRetry: () => void;
   onNextMission: () => void;
   onTitle: () => void;
@@ -153,10 +161,15 @@ interface SummaryModalProps {
 
 export function SummaryModal({
   summary,
+  language,
   onRetry,
   onNextMission,
   onTitle,
 }: SummaryModalProps) {
+  const t = UI_STRINGS[language];
+  const meta = getMissionMeta(summary.missionId);
+  const mText = getMissionText(summary.missionId, meta, language);
+  const reasonText = translateRuntimeText(summary.reason, language) ?? summary.reason;
   const isWin = summary.outcome === 'complete';
   const hasNext = isWin && summary.missionId < 6;
 
@@ -169,33 +182,33 @@ export function SummaryModal({
     >
       <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto allow-scroll bg-[#120c09] border border-[#c99b4f]/40 p-6 sm:p-7 text-center fade-in-ui">
         <div
-          className={`text-xs tracking-[0.22em] font-display uppercase mb-2 ${
+          className={`text-xs tracking-[0.2em] font-display uppercase mb-2 ${
             isWin ? 'text-[#d4a964]' : 'text-[#c95346]'
           }`}
         >
-          Mission {summary.missionId} · {summary.missionTitle}
+          {t.missionWord} {summary.missionId} · {mText.title}
         </div>
-        <h2 className="font-display text-3xl tracking-widest text-[#f5e7ce] mb-3">
-          {isWin ? 'Survived' : 'Claimed by the Night'}
+        <h2 className="font-display text-2xl sm:text-3xl tracking-widest text-[#f5e7ce] mb-3">
+          {isWin ? t.survived : t.claimedByNight}
         </h2>
-        <p className="text-sm italic text-[#cbbda4] mb-6">{summary.reason}</p>
+        <p className="text-sm italic text-[#cbbda4] mb-6">{reasonText}</p>
 
         <div className="grid grid-cols-3 gap-3 border-y border-[#c99b4f]/20 py-4 mb-6">
           <div>
-            <div className="text-[11px] text-[#a99a82] uppercase tracking-wider">Time</div>
+            <div className="text-[11px] text-[#a99a82] uppercase tracking-wider">{t.time}</div>
             <div className="font-mono-num text-lg text-[#f5e7ce] mt-0.5">
               {formatTimer(summary.clearTimeSeconds)}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#a99a82] uppercase tracking-wider">Objective</div>
+            <div className="text-[11px] text-[#a99a82] uppercase tracking-wider">{t.objective}</div>
             <div className="font-mono-num text-lg text-[#f5e7ce] mt-0.5">
               {summary.progress} / {summary.target}
             </div>
           </div>
           <div>
             <div className="text-[11px] text-[#a99a82] uppercase tracking-wider">
-              {isWin && summary.bestTimeSeconds !== null ? 'Best' : 'Scares'}
+              {isWin && summary.bestTimeSeconds !== null ? t.best : t.scares}
             </div>
             <div className="font-mono-num text-lg text-[#d4a964] mt-0.5">
               {isWin && summary.bestTimeSeconds !== null
@@ -213,7 +226,7 @@ export function SummaryModal({
               onClick={onNextMission}
               className="w-full py-3 bg-[#c98836] hover:bg-[#dc9b45] text-[#110b06] font-display font-bold text-sm tracking-widest cursor-pointer transition-colors"
             >
-              Next Mission ({summary.missionId + 1})
+              {t.nextMission} ({summary.missionId + 1})
             </button>
           ) : (
             <button
@@ -222,7 +235,7 @@ export function SummaryModal({
               onClick={onRetry}
               className="w-full py-3 bg-[#c98836] hover:bg-[#dc9b45] text-[#110b06] font-display font-bold text-sm tracking-widest cursor-pointer transition-colors"
             >
-              {isWin ? 'Play Again' : 'Try Again'}
+              {isWin ? t.playAgain : t.tryAgain}
             </button>
           )}
           <button
@@ -230,7 +243,7 @@ export function SummaryModal({
             onClick={onTitle}
             className="w-full py-2.5 border border-white/15 hover:border-white/35 text-[#cbbda4] text-sm cursor-pointer transition-colors"
           >
-            Return to Title
+            {t.returnToTitle}
           </button>
         </div>
       </div>

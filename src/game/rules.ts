@@ -2,12 +2,14 @@ import type {
   BoxBounds,
   CircleCollider,
   CowState,
+  Language,
   MissionId,
   MissionMeta,
   SaveData,
   ThreatState,
   Vec2,
 } from './types';
+import { DEV_UNLOCK_WRONG_REACTIONS_SI } from './i18n';
 
 export const SAVE_STORAGE_KEY = 'rathri_save_v1';
 
@@ -810,6 +812,23 @@ export function defaultSaveData(): SaveData {
     hardMode: false,
     muted: false,
     quality: 'high',
+    language: 'en',
+    devUnlocked: false,
+  };
+}
+
+export function getEarnedUnlockMission(completed: MissionId[]): MissionId {
+  if (!completed.length) return 1;
+  const maxCompleted = Math.max(...completed);
+  return Math.min(6, Math.max(1, maxCompleted + 1)) as MissionId;
+}
+
+export function lockMissionsToProgress(save: SaveData): SaveData {
+  const earned = getEarnedUnlockMission(save.completed);
+  return {
+    ...save,
+    unlockedMission: earned < 6 ? earned : 1,
+    devUnlocked: false,
   };
 }
 
@@ -829,6 +848,9 @@ export function parseSaveData(raw: string | null): SaveData {
       parsed.quality === 'high' || parsed.quality === 'medium' || parsed.quality === 'low'
         ? parsed.quality
         : 'high';
+    const language: Language = parsed.language === 'si' ? 'si' : 'en';
+    const earned = getEarnedUnlockMission(Array.from(new Set(completed)));
+    const devUnlocked = Boolean(parsed.devUnlocked) || unlocked > earned;
     return {
       unlockedMission: unlocked,
       completed: Array.from(new Set(completed)),
@@ -836,6 +858,8 @@ export function parseSaveData(raw: string | null): SaveData {
       hardMode: Boolean(parsed.hardMode),
       muted: Boolean(parsed.muted),
       quality,
+      language,
+      devUnlocked,
     };
   } catch {
     return fallback;
@@ -911,11 +935,13 @@ export const DEV_UNLOCK_WRONG_REACTIONS: ReadonlyArray<{
 
 export function checkDevUnlockPassword(
   input: string,
-  attemptIndex = 0
+  attemptIndex = 0,
+  lang: Language = 'en'
 ): { ok: true } | { ok: false; emoji: string; title: string; message: string } {
   if (input.trim() === DEV_UNLOCK_PASSWORD) {
     return { ok: true };
   }
-  const idx = Math.abs(Math.floor(attemptIndex)) % DEV_UNLOCK_WRONG_REACTIONS.length;
-  return { ok: false, ...DEV_UNLOCK_WRONG_REACTIONS[idx] };
+  const pool = lang === 'si' ? DEV_UNLOCK_WRONG_REACTIONS_SI : DEV_UNLOCK_WRONG_REACTIONS;
+  const idx = Math.abs(Math.floor(attemptIndex)) % pool.length;
+  return { ok: false, ...pool[idx] };
 }

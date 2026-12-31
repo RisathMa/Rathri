@@ -14,6 +14,7 @@ import {
   groundHeightAt,
   isInsideBox,
   loadSave,
+  lockMissionsToProgress,
   persistSave,
   recordMissionCompletion,
   resolveCircleCollisions,
@@ -29,6 +30,7 @@ import { createProceduralTextures, type MaterialTextureSet } from './textures';
 import type {
   GamePhase,
   HudSnapshot,
+  Language,
   MissionId,
   MobileInputState,
   QualityLevel,
@@ -510,9 +512,22 @@ export class RathriEngine {
   }
 
   public unlockAllMissions(): void {
-    this.save = { ...this.save, unlockedMission: 6 };
+    this.save = { ...this.save, unlockedMission: 6, devUnlocked: true };
     persistSave(this.save);
     this.callbacks.onSaveChange({ ...this.save });
+  }
+
+  public lockMissions(): void {
+    this.save = lockMissionsToProgress(this.save);
+    persistSave(this.save);
+    this.callbacks.onSaveChange({ ...this.save });
+  }
+
+  public setLanguage(lang: Language): void {
+    this.save = { ...this.save, language: lang };
+    persistSave(this.save);
+    this.callbacks.onSaveChange({ ...this.save });
+    this.pushHud(true);
   }
 
   private applyQuality(q: QualityLevel): void {

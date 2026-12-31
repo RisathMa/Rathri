@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import { ArrowUp, Flame, Hand, Sword, Zap } from 'lucide-react';
-import type { MobileInputState } from '../game/types';
+import { UI_STRINGS } from '../game/i18n';
+import type { Language, MobileInputState } from '../game/types';
 
 interface MobileControlsProps {
   visible: boolean;
+  language: Language;
   missionId?: number;
   lampOn: boolean;
   runToggleOn: boolean;
@@ -27,6 +29,7 @@ function findTouchById(list: React.TouchList, id: number): React.Touch | null {
 
 export function MobileControls({
   visible,
+  language,
   missionId,
   lampOn,
   runToggleOn,
@@ -39,6 +42,7 @@ export function MobileControls({
   onHit,
   onToggleRun,
 }: MobileControlsProps) {
+  const t = UI_STRINGS[language];
   const joyTouchId = useRef<number | null>(null);
   const joyOrigin = useRef<{ x: number; y: number } | null>(null);
   const lookTouchId = useRef<number | null>(null);
@@ -140,7 +144,7 @@ export function MobileControls({
       <div className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] grid grid-cols-2 gap-2.5 [@media(max-height:520px)]:gap-2 pointer-events-auto">
         <button
           type="button"
-          aria-label="Interact"
+          aria-label={t.interactAria}
           onTouchStart={(e) => {
             e.preventDefault();
             onInteract();
@@ -149,12 +153,12 @@ export function MobileControls({
           className="w-12 h-12 [@media(max-height:520px)]:w-11 [@media(max-height:520px)]:h-11 rounded-full border border-[#d4a964]/65 bg-[#18110c]/88 text-[#f5e7ce] flex flex-col items-center justify-center active:scale-95 transition-transform"
         >
           <Hand className="w-4 h-4" />
-          <span className="text-[9px] leading-none mt-0.5">Use</span>
+          <span className="text-[9px] leading-none mt-0.5 truncate max-w-[44px]">{t.use}</span>
         </button>
 
         <button
           type="button"
-          aria-label="Toggle lamp"
+          aria-label={t.toggleLampAria}
           onTouchStart={(e) => {
             e.preventDefault();
             onToggleLamp();
@@ -167,12 +171,12 @@ export function MobileControls({
           }`}
         >
           <Flame className="w-4 h-4" />
-          <span className="text-[9px] leading-none mt-0.5">Lamp</span>
+          <span className="text-[9px] leading-none mt-0.5 truncate max-w-[44px]">{t.lampShort}</span>
         </button>
 
         <button
           type="button"
-          aria-label="Jump"
+          aria-label={t.jumpAria}
           onTouchStart={(e) => {
             e.preventDefault();
             onJump();
@@ -181,12 +185,12 @@ export function MobileControls({
           className="w-12 h-12 [@media(max-height:520px)]:w-11 [@media(max-height:520px)]:h-11 rounded-full border border-[#d4a964]/65 bg-[#18110c]/88 text-[#f5e7ce] flex flex-col items-center justify-center active:scale-95 transition-transform"
         >
           <ArrowUp className="w-4 h-4" />
-          <span className="text-[9px] leading-none mt-0.5">Jump</span>
+          <span className="text-[9px] leading-none mt-0.5 truncate max-w-[44px]">{t.jump}</span>
         </button>
 
         <button
           type="button"
-          aria-label={runToggleOn ? 'Stop running' : 'Run'}
+          aria-label={runToggleOn ? t.stopRunAria : t.runAria}
           aria-pressed={runToggleOn}
           onTouchStart={(e) => {
             e.preventDefault();
@@ -200,13 +204,13 @@ export function MobileControls({
           }`}
         >
           <Zap className="w-4 h-4" />
-          <span className="text-[9px] leading-none mt-0.5">Run</span>
+          <span className="text-[9px] leading-none mt-0.5 truncate max-w-[44px]">{t.run}</span>
         </button>
 
         <button
           type="button"
           disabled={hitFrozen}
-          aria-label={hitFrozen ? 'Hit frozen' : 'Hit enemy'}
+          aria-label={hitFrozen ? t.hitFrozenAria : t.hitAria}
           onTouchStart={(e) => {
             e.preventDefault();
             if (!hitFrozen) onHit();
@@ -221,10 +225,10 @@ export function MobileControls({
           <Sword className="w-4 h-4" />
           <span>
             {hitFrozen
-              ? `Frozen ${Math.ceil(hitFreezeSeconds)}s`
+              ? `${t.frozen} ${Math.ceil(hitFreezeSeconds)}s`
               : missionId === 6
-                ? `Hit ${hitCount}/11`
-                : 'Hit'}
+                ? `${t.hit} ${hitCount}/11`
+                : t.hit}
           </span>
         </button>
       </div>

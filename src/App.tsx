@@ -102,9 +102,12 @@ export default function App() {
       {phase === 'title' && (
         <TitleOverlay
           save={save}
+          language={save.language}
           touchMode={showTouchControls}
           onStartMission={handleStartMission}
           onUnlockAllMissions={() => engineRef.current?.unlockAllMissions()}
+          onLockMissions={() => engineRef.current?.lockMissions()}
+          onChangeLanguage={(lang) => engineRef.current?.setLanguage(lang)}
           onToggleHardMode={() => engineRef.current?.toggleHardMode()}
           onToggleMute={() => engineRef.current?.toggleMute()}
         />
@@ -114,6 +117,7 @@ export default function App() {
         <>
           <HudOverlay
             hud={hud}
+            language={save.language}
             touchMode={showTouchControls}
             onToggleMute={() => engineRef.current?.toggleMute()}
             onPause={() => engineRef.current?.pause()}
@@ -123,6 +127,7 @@ export default function App() {
           />
           <MobileControls
             visible={showTouchControls}
+            language={save.language}
             missionId={hud.missionId}
             lampOn={hud.lampOn}
             runToggleOn={hud.runToggleOn}
@@ -142,6 +147,7 @@ export default function App() {
         <PauseModal
           missionId={hud.missionId}
           save={save}
+          language={save.language}
           touchControlsMode={touchControlsMode}
           onCycleTouchControls={handleCycleTouchControls}
           onResume={() => engineRef.current?.resume()}
@@ -157,6 +163,7 @@ export default function App() {
       {(phase === 'complete' || phase === 'gameover') && summary && (
         <SummaryModal
           summary={summary}
+          language={save.language}
           onRetry={() => handleStartMission(summary.missionId)}
           onNextMission={() => handleStartMission(Math.min(6, summary.missionId + 1) as MissionId)}
           onTitle={() => engineRef.current?.returnToTitle()}

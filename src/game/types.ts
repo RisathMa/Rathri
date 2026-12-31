@@ -4,6 +4,8 @@ export type GamePhase = 'title' | 'playing' | 'paused' | 'complete' | 'gameover'
 
 export type QualityLevel = 'high' | 'medium' | 'low';
 
+export type Language = 'en' | 'si';
+
 export interface Vec2 {
   x: number;
   z: number;
@@ -44,6 +46,8 @@ export interface SaveData {
   hardMode: boolean;
   muted: boolean;
   quality: QualityLevel;
+  language: Language;
+  devUnlocked: boolean;
 }
 
 export interface RadarBlip {
