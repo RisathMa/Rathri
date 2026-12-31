@@ -212,7 +212,8 @@ export class RathriEngine {
       // Safe fallback if PMREM unavailable
     }
 
-    this.camera = new THREE.PerspectiveCamera(68, w / h, 0.15, 160);
+    const initialAspect = w / h;
+    this.camera = new THREE.PerspectiveCamera(initialAspect < 0.85 ? 80 : 68, initialAspect, 0.15, 160);
     this.scene.add(this.camera);
 
     // Balanced warm/cool lighting rig
@@ -508,6 +509,12 @@ export class RathriEngine {
     if (patch.lookDeltaY) this.mobileInput.lookDeltaY += patch.lookDeltaY;
   }
 
+  public unlockAllMissions(): void {
+    this.save = { ...this.save, unlockedMission: 6 };
+    persistSave(this.save);
+    this.callbacks.onSaveChange({ ...this.save });
+  }
+
   private applyQuality(q: QualityLevel): void {
     const dpr = this.isSoftwareGl ? 1 : q === 'high' ? Math.min(window.devicePixelRatio, 2) : q === 'medium' ? 1.25 : 1;
     this.renderer.setPixelRatio(dpr);
@@ -527,12 +534,24 @@ export class RathriEngine {
     const rect = this.container.getBoundingClientRect();
     const w = Math.max(1, rect.width || window.innerWidth);
     const h = Math.max(1, rect.height || window.innerHeight);
-    this.camera.aspect = w / h;
+    const aspect = w / h;
+    this.camera.fov = aspect < 0.85 ? 80 : 68;
+    this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   }
 
   private handleKeyDown(e: KeyboardEvent): void {
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
       e.preventDefault();
     }

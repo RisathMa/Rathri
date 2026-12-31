@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { HudOverlay } from './components/HudOverlay';
 import { MobileControls } from './components/MobileControls';
-import { PauseModal, SummaryModal } from './components/Modals';
+import { PauseModal, SummaryModal, type TouchControlsMode } from './components/Modals';
 import { TitleOverlay } from './components/TitleOverlay';
 import { RathriEngine } from './game/engine';
 import { loadSave } from './game/rules';
@@ -18,6 +18,13 @@ import type {
   SaveData,
 } from './game/types';
 
+function detectAutoTouch(): boolean {
+  if (typeof window === 'undefined') return false;
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  const narrow = window.innerWidth < 768;
+  return coarse || narrow;
+}
+
 export default function App() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<RathriEngine | null>(null);
@@ -26,6 +33,21 @@ export default function App() {
   const [phase, setPhase] = useState<GamePhase>('title');
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [summary, setSummary] = useState<RunSummary | null>(null);
+  const [autoTouch, setAutoTouch] = useState<boolean>(() => detectAutoTouch());
+  const [touchControlsMode, setTouchControlsMode] = useState<TouchControlsMode>('auto');
+
+  const showTouchControls =
+    touchControlsMode === 'on' || (touchControlsMode === 'auto' && autoTouch);
+
+  useEffect(() => {
+    const updateTouch = () => setAutoTouch(detectAutoTouch());
+    window.addEventListener('resize', updateTouch);
+    window.addEventListener('orientationchange', updateTouch);
+    return () => {
+      window.removeEventListener('resize', updateTouch);
+      window.removeEventListener('orientationchange', updateTouch);
+    };
+  }, []);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -68,15 +90,21 @@ export default function App() {
     engineRef.current?.startMission(id);
   };
 
+  const handleCycleTouchControls = () => {
+    setTouchControlsMode((prev) => (prev === 'auto' ? 'on' : prev === 'on' ? 'off' : 'auto'));
+  };
+
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-[#090706]">
+    <main className="relative w-screen h-[100dvh] overflow-hidden bg-[#090706]">
       {/* Isolated WebGL canvas container — never torn down by React HUD updates */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full" />
 
       {phase === 'title' && (
         <TitleOverlay
           save={save}
+          touchMode={showTouchControls}
           onStartMission={handleStartMission}
+          onUnlockAllMissions={() => engineRef.current?.unlockAllMissions()}
           onToggleHardMode={() => engineRef.current?.toggleHardMode()}
           onToggleMute={() => engineRef.current?.toggleMute()}
         />
@@ -86,6 +114,7 @@ export default function App() {
         <>
           <HudOverlay
             hud={hud}
+            touchMode={showTouchControls}
             onToggleMute={() => engineRef.current?.toggleMute()}
             onPause={() => engineRef.current?.pause()}
             onJump={() => engineRef.current?.triggerJump()}
@@ -93,6 +122,7 @@ export default function App() {
             onHit={() => engineRef.current?.triggerHit()}
           />
           <MobileControls
+            visible={showTouchControls}
             missionId={hud.missionId}
             lampOn={hud.lampOn}
             runToggleOn={hud.runToggleOn}
@@ -112,6 +142,8 @@ export default function App() {
         <PauseModal
           missionId={hud.missionId}
           save={save}
+          touchControlsMode={touchControlsMode}
+          onCycleTouchControls={handleCycleTouchControls}
           onResume={() => engineRef.current?.resume()}
           onRestart={() => engineRef.current?.restartMission()}
           onTitle={() => engineRef.current?.returnToTitle()}

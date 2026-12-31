@@ -3,6 +3,7 @@ import { ArrowUp, Flame, Hand, Sword, Zap } from 'lucide-react';
 import type { MobileInputState } from '../game/types';
 
 interface MobileControlsProps {
+  visible: boolean;
   missionId?: number;
   lampOn: boolean;
   runToggleOn: boolean;
@@ -16,7 +17,16 @@ interface MobileControlsProps {
   onToggleRun: () => void;
 }
 
+function findTouchById(list: React.TouchList, id: number): React.Touch | null {
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i];
+    if (t.identifier === id) return t;
+  }
+  return null;
+}
+
 export function MobileControls({
+  visible,
   missionId,
   lampOn,
   runToggleOn,
@@ -29,23 +39,28 @@ export function MobileControls({
   onHit,
   onToggleRun,
 }: MobileControlsProps) {
+  const joyTouchId = useRef<number | null>(null);
   const joyOrigin = useRef<{ x: number; y: number } | null>(null);
+  const lookTouchId = useRef<number | null>(null);
   const lookLast = useRef<{ x: number; y: number } | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
-  const [sprinting, setSprinting] = useState(false);
+
+  if (!visible) return null;
 
   const handleJoyStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    const t = e.touches[0];
+    if (joyTouchId.current !== null) return;
+    const t = e.changedTouches[0];
     if (!t) return;
+    joyTouchId.current = t.identifier;
     joyOrigin.current = { x: t.clientX, y: t.clientY };
     setKnob({ x: 0, y: 0 });
   };
 
   const handleJoyMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!joyOrigin.current) return;
-    const t = e.touches[0];
+    if (joyTouchId.current === null || !joyOrigin.current) return;
+    const t = findTouchById(e.touches, joyTouchId.current);
     if (!t) return;
-    const maxR = 42;
+    const maxR = 40;
     const dx = t.clientX - joyOrigin.current.x;
     const dy = t.clientY - joyOrigin.current.y;
     const dist = Math.hypot(dx, dy);
@@ -57,21 +72,27 @@ export function MobileControls({
     onInput({ moveX: kx / maxR, moveY: ky / maxR });
   };
 
-  const handleJoyEnd = () => {
-    joyOrigin.current = null;
-    setKnob({ x: 0, y: 0 });
-    onInput({ moveX: 0, moveY: 0 });
+  const handleJoyEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (joyTouchId.current === null) return;
+    if (findTouchById(e.changedTouches, joyTouchId.current) || e.type === 'touchcancel') {
+      joyTouchId.current = null;
+      joyOrigin.current = null;
+      setKnob({ x: 0, y: 0 });
+      onInput({ moveX: 0, moveY: 0 });
+    }
   };
 
   const handleLookStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    const t = e.touches[0];
+    if (lookTouchId.current !== null) return;
+    const t = e.changedTouches[0];
     if (!t) return;
+    lookTouchId.current = t.identifier;
     lookLast.current = { x: t.clientX, y: t.clientY };
   };
 
   const handleLookMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!lookLast.current) return;
-    const t = e.touches[0];
+    if (lookTouchId.current === null || !lookLast.current) return;
+    const t = findTouchById(e.touches, lookTouchId.current);
     if (!t) return;
     const dx = t.clientX - lookLast.current.x;
     const dy = t.clientY - lookLast.current.y;
@@ -79,39 +100,44 @@ export function MobileControls({
     onInput({ lookDeltaX: dx, lookDeltaY: dy });
   };
 
-  const handleLookEnd = () => {
-    lookLast.current = null;
+  const handleLookEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (lookTouchId.current === null) return;
+    if (findTouchById(e.changedTouches, lookTouchId.current) || e.type === 'touchcancel') {
+      lookTouchId.current = null;
+      lookLast.current = null;
+    }
   };
 
-  const runActive = sprinting || runToggleOn;
+  const hitFrozen = hitFreezeSeconds > 0;
 
   return (
-    <div className="fixed inset-0 z-15 pointer-events-none md:hidden">
-      {/* Right-half touch drag area for camera look */}
+    <div className="fixed inset-0 z-15 pointer-events-none select-none">
+      {/* Right-half touch drag area for camera look (independent multi-touch ID) */}
       <div
-        className="absolute inset-y-16 right-0 w-1/2 pointer-events-auto"
+        className="absolute inset-y-14 right-0 w-[55%] pointer-events-auto"
         onTouchStart={handleLookStart}
         onTouchMove={handleLookMove}
         onTouchEnd={handleLookEnd}
         onTouchCancel={handleLookEnd}
       />
 
-      {/* Virtual Left Joystick */}
+      {/* Virtual Left Joystick (independent multi-touch ID, compact on short landscape phones) */}
       <div
-        className="absolute bottom-24 left-4 w-28 h-28 rounded-full border border-[#c99b4f]/45 bg-[#120d0a]/55 pointer-events-auto flex items-center justify-center"
+        className="absolute bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+5.25rem))] left-[max(1rem,env(safe-area-inset-left))] [@media(max-height:520px)]:bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+5.25rem))] w-28 h-28 [@media(max-height:520px)]:w-24 [@media(max-height:520px)]:h-24 rounded-full border border-[#c99b4f]/45 bg-[#120d0a]/55 pointer-events-auto flex items-center justify-center"
+        aria-label="Movement joystick"
         onTouchStart={handleJoyStart}
         onTouchMove={handleJoyMove}
         onTouchEnd={handleJoyEnd}
         onTouchCancel={handleJoyEnd}
       >
         <div
-          className="w-11 h-11 rounded-full bg-[#c99b4f]/70 border border-[#f5e7ce]/60"
+          className="w-11 h-11 [@media(max-height:520px)]:w-9 [@media(max-height:520px)]:h-9 rounded-full bg-[#c99b4f]/72 border border-[#f5e7ce]/65 pointer-events-none"
           style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
         />
       </div>
 
-      {/* Thumb-friendly Mobile Action Cluster: Jump, Hit, Run, Lamp, Interact */}
-      <div className="absolute bottom-4 right-4 grid grid-cols-2 gap-2.5 pointer-events-auto">
+      {/* Thumb-friendly Mobile Action Cluster: Use, Lamp, Jump, Run (toggle), Hit */}
+      <div className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] grid grid-cols-2 gap-2.5 [@media(max-height:520px)]:gap-2 pointer-events-auto">
         <button
           type="button"
           aria-label="Interact"
@@ -120,7 +146,7 @@ export function MobileControls({
             onInteract();
           }}
           onClick={onInteract}
-          className="w-12 h-12 rounded-full border border-[#d4a964]/65 bg-[#18110c]/88 text-[#f5e7ce] flex flex-col items-center justify-center"
+          className="w-12 h-12 [@media(max-height:520px)]:w-11 [@media(max-height:520px)]:h-11 rounded-full border border-[#d4a964]/65 bg-[#18110c]/88 text-[#f5e7ce] flex flex-col items-center justify-center active:scale-95 transition-transform"
         >
           <Hand className="w-4 h-4" />
           <span className="text-[9px] leading-none mt-0.5">Use</span>
@@ -134,7 +160,7 @@ export function MobileControls({
             onToggleLamp();
           }}
           onClick={onToggleLamp}
-          className={`w-12 h-12 rounded-full border flex flex-col items-center justify-center ${
+          className={`w-12 h-12 [@media(max-height:520px)]:w-11 [@media(max-height:520px)]:h-11 rounded-full border flex flex-col items-center justify-center active:scale-95 transition-transform ${
             lampOn
               ? 'border-[#f5a442] bg-[#36210e]/88 text-[#ffd282]'
               : 'border-[#c99b4f]/40 bg-[#140e0a]/85 text-[#9c8c76]'
@@ -152,7 +178,7 @@ export function MobileControls({
             onJump();
           }}
           onClick={onJump}
-          className="w-12 h-12 rounded-full border border-[#d4a964]/65 bg-[#18110c]/88 text-[#f5e7ce] flex flex-col items-center justify-center"
+          className="w-12 h-12 [@media(max-height:520px)]:w-11 [@media(max-height:520px)]:h-11 rounded-full border border-[#d4a964]/65 bg-[#18110c]/88 text-[#f5e7ce] flex flex-col items-center justify-center active:scale-95 transition-transform"
         >
           <ArrowUp className="w-4 h-4" />
           <span className="text-[9px] leading-none mt-0.5">Jump</span>
@@ -160,23 +186,15 @@ export function MobileControls({
 
         <button
           type="button"
-          aria-label="Run"
+          aria-label={runToggleOn ? 'Stop running' : 'Run'}
+          aria-pressed={runToggleOn}
           onTouchStart={(e) => {
             e.preventDefault();
-            setSprinting(true);
-            onInput({ sprint: true });
-          }}
-          onTouchEnd={() => {
-            setSprinting(false);
-            onInput({ sprint: false });
-          }}
-          onTouchCancel={() => {
-            setSprinting(false);
-            onInput({ sprint: false });
+            onToggleRun();
           }}
           onClick={onToggleRun}
-          className={`w-12 h-12 rounded-full border flex flex-col items-center justify-center ${
-            runActive
+          className={`w-12 h-12 [@media(max-height:520px)]:w-11 [@media(max-height:520px)]:h-11 rounded-full border flex flex-col items-center justify-center active:scale-95 transition-transform ${
+            runToggleOn
               ? 'border-[#e6b45c] bg-[#c98836] text-[#120c06]'
               : 'border-[#c99b4f]/45 bg-[#140e0a]/85 text-[#efe4d0]'
           }`}
@@ -187,22 +205,22 @@ export function MobileControls({
 
         <button
           type="button"
-          disabled={hitFreezeSeconds > 0}
-          aria-label={hitFreezeSeconds > 0 ? 'Hit frozen' : 'Hit enemy'}
+          disabled={hitFrozen}
+          aria-label={hitFrozen ? 'Hit frozen' : 'Hit enemy'}
           onTouchStart={(e) => {
             e.preventDefault();
-            if (hitFreezeSeconds <= 0) onHit();
+            if (!hitFrozen) onHit();
           }}
           onClick={onHit}
-          className={`col-span-2 h-12 rounded-full border flex items-center justify-center gap-1.5 font-medium text-xs font-mono-num ${
-            hitFreezeSeconds > 0
+          className={`col-span-2 h-12 [@media(max-height:520px)]:h-10 rounded-full border flex items-center justify-center gap-1.5 font-medium text-xs font-mono-num active:scale-95 transition-transform ${
+            hitFrozen
               ? 'border-[#72b9e0]/60 bg-[#111e27]/90 text-[#9fcce3] opacity-85'
               : 'border-[#f5a442]/80 bg-[#2b170e]/92 text-[#ffd894]'
           }`}
         >
           <Sword className="w-4 h-4" />
           <span>
-            {hitFreezeSeconds > 0
+            {hitFrozen
               ? `Frozen ${Math.ceil(hitFreezeSeconds)}s`
               : missionId === 6
                 ? `Hit ${hitCount}/11`

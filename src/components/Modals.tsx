@@ -2,9 +2,13 @@ import { useState } from 'react';
 import { MISSIONS, formatTimer } from '../game/rules';
 import type { MissionId, QualityLevel, RunSummary, SaveData } from '../game/types';
 
+export type TouchControlsMode = 'auto' | 'on' | 'off';
+
 interface PauseModalProps {
   missionId: MissionId;
   save: SaveData;
+  touchControlsMode: TouchControlsMode;
+  onCycleTouchControls: () => void;
   onResume: () => void;
   onRestart: () => void;
   onTitle: () => void;
@@ -17,6 +21,8 @@ interface PauseModalProps {
 export function PauseModal({
   missionId,
   save,
+  touchControlsMode,
+  onCycleTouchControls,
   onResume,
   onRestart,
   onTitle,
@@ -28,8 +34,8 @@ export function PauseModal({
   const [showDev, setShowDev] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-30 bg-[#080605]/80 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-[#120c09] border border-[#c99b4f]/40 p-6 fade-in-ui">
+    <div className="fixed inset-0 z-30 bg-[#080605]/80 flex items-center justify-center p-4 overflow-y-auto allow-scroll">
+      <div className="w-full max-w-sm max-h-[92dvh] overflow-y-auto allow-scroll bg-[#120c09] border border-[#c99b4f]/40 p-5 sm:p-6 fade-in-ui">
         <div className="text-xs tracking-[0.2em] text-[#d4a964] font-display uppercase mb-1">
           Mission {missionId}
         </div>
@@ -94,6 +100,17 @@ export function PauseModal({
             </button>
           </div>
 
+          <div className="flex items-center justify-between">
+            <span>Touch Controls</span>
+            <button
+              type="button"
+              onClick={onCycleTouchControls}
+              className="text-[#d4a964] hover:text-[#f5e7ce] capitalize cursor-pointer"
+            >
+              {touchControlsMode}
+            </button>
+          </div>
+
           <div className="pt-2 border-t border-white/10">
             <button
               type="button"
@@ -145,12 +162,12 @@ export function SummaryModal({
 
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center p-4"
+      className="fixed inset-0 z-30 flex items-center justify-center p-4 overflow-y-auto allow-scroll"
       style={{
         backgroundColor: isWin ? 'rgba(12, 9, 7, 0.84)' : 'rgba(6, 2, 2, 0.94)',
       }}
     >
-      <div className="w-full max-w-md bg-[#120c09] border border-[#c99b4f]/40 p-7 text-center fade-in-ui">
+      <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto allow-scroll bg-[#120c09] border border-[#c99b4f]/40 p-6 sm:p-7 text-center fade-in-ui">
         <div
           className={`text-xs tracking-[0.22em] font-display uppercase mb-2 ${
             isWin ? 'text-[#d4a964]' : 'text-[#c95346]'

@@ -879,3 +879,43 @@ export function persistSave(save: SaveData): void {
     // Ignore storage quota or private-mode errors safely
   }
 }
+
+export const DEV_UNLOCK_PASSWORD = '090507';
+
+export const DEV_UNLOCK_WRONG_REACTIONS: ReadonlyArray<{
+  emoji: string;
+  title: string;
+  message: string;
+}> = [
+  {
+    emoji: '😂',
+    title: 'Haha, nice try!',
+    message: 'Play all missions to unlock them — no peeking past the village ghosts!',
+  },
+  {
+    emoji: '🤣',
+    title: 'Nope, busted!',
+    message: 'Grab your oil lamp and play all missions to unlock them properly!',
+  },
+  {
+    emoji: '👻',
+    title: 'Boo! Wrong code!',
+    message: 'Even the Walauwa spirits are giggling. Play all missions to unlock them!',
+  },
+  {
+    emoji: '🤨',
+    title: 'Sneaky sneaky...',
+    message: 'That password went straight into the paddy mud! Play all missions to unlock them!',
+  },
+];
+
+export function checkDevUnlockPassword(
+  input: string,
+  attemptIndex = 0
+): { ok: true } | { ok: false; emoji: string; title: string; message: string } {
+  if (input.trim() === DEV_UNLOCK_PASSWORD) {
+    return { ok: true };
+  }
+  const idx = Math.abs(Math.floor(attemptIndex)) % DEV_UNLOCK_WRONG_REACTIONS.length;
+  return { ok: false, ...DEV_UNLOCK_WRONG_REACTIONS[idx] };
+}

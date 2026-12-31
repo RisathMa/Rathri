@@ -6,11 +6,13 @@ import {
   BOSS_FREEZE_HIT_THRESHOLD,
   BOSS_FREEZE_SECONDS,
   BOSS_SLOW_SECONDS,
+  DEV_UNLOCK_PASSWORD,
   FINAL_BOSS_MISSION_ID,
   HIT_DISTRACT_SECONDS,
   PEN_BOUNDS,
   PLAYER_RUN_SPEED,
   PLAYER_SLOW_SPEED,
+  checkDevUnlockPassword,
   clampDt,
   defaultSaveData,
   formatVillageClock,
@@ -366,4 +368,23 @@ test('Final Boss Mission 6: 11th hit freezes hitting power for 8 seconds and pla
     getPlayerMoveSpeed({ sprinting: true, slowTimer: 0, missionId: FINAL_BOSS_MISSION_ID }),
     PLAYER_RUN_SPEED
   );
+});
+
+test('Dev unlock password accepts 090507 and returns funny play-all reaction on wrong guess', () => {
+  assert.equal(DEV_UNLOCK_PASSWORD, '090507');
+  assert.deepEqual(checkDevUnlockPassword('090507'), { ok: true });
+  assert.deepEqual(checkDevUnlockPassword(' 090507 '), { ok: true });
+
+  const w0 = checkDevUnlockPassword('123456', 0);
+  assert.equal(w0.ok, false);
+  if (!w0.ok) {
+    assert.ok(w0.emoji.length > 0);
+    assert.match(w0.message.toLowerCase(), /play all/);
+  }
+
+  const w1 = checkDevUnlockPassword('000000', 1);
+  assert.equal(w1.ok, false);
+  if (!w0.ok && !w1.ok) {
+    assert.notEqual(w0.message, w1.message);
+  }
 });

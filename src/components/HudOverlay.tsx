@@ -4,6 +4,7 @@ import type { HudSnapshot } from '../game/types';
 
 interface HudOverlayProps {
   hud: HudSnapshot;
+  touchMode: boolean;
   onToggleMute: () => void;
   onPause: () => void;
   onJump: () => void;
@@ -13,6 +14,7 @@ interface HudOverlayProps {
 
 export function HudOverlay({
   hud,
+  touchMode,
   onToggleMute,
   onPause,
   onJump,
@@ -141,20 +143,20 @@ export function HudOverlay({
       />
 
       {/* Top-Left: Objective + Village Time */}
-      <div className="absolute top-4 left-4 md:top-6 md:left-6 max-w-xs hud-text-shadow">
-        <div className="text-[11px] tracking-[0.18em] text-[#d4a964] font-display uppercase">
+      <div className="absolute top-[max(0.85rem,env(safe-area-inset-top))] left-[max(0.85rem,env(safe-area-inset-left))] md:top-6 md:left-6 max-w-[62vw] md:max-w-xs hud-text-shadow">
+        <div className="text-[10px] md:text-[11px] tracking-[0.16em] text-[#d4a964] font-display uppercase truncate">
           Mission {hud.missionId} · {hud.missionTitle}
         </div>
-        <div className="flex items-baseline gap-3 mt-1">
+        <div className="flex items-baseline gap-2.5 md:gap-3 mt-1">
           <span
-            className="text-3xl md:text-4xl font-display font-bold text-[#f5e7ce] font-mono-num leading-none"
+            className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-[#f5e7ce] font-mono-num leading-none"
             data-testid="objective-counter"
           >
             {hud.progress} / {hud.target}
           </span>
-          <span className="text-xs text-[#d6c6ad]">{hud.objectiveText}</span>
+          <span className="text-[11px] md:text-xs text-[#d6c6ad]">{hud.objectiveText}</span>
         </div>
-        <div className="mt-1.5 text-xs font-mono-num text-[#cbbda4] flex items-center gap-2">
+        <div className="mt-1 text-[11px] md:text-xs font-mono-num text-[#cbbda4] flex items-center gap-2">
           <span>{hud.clockText}</span>
           <span aria-hidden="true">·</span>
           <span>
@@ -170,7 +172,7 @@ export function HudOverlay({
       </div>
 
       {/* Top-Right: Utility Buttons + Optional Radar Minimap */}
-      <div className="absolute top-4 right-4 md:top-6 md:right-6 flex flex-col items-end gap-2.5">
+      <div className="absolute top-[max(0.85rem,env(safe-area-inset-top))] right-[max(0.85rem,env(safe-area-inset-right))] md:top-6 md:right-6 flex flex-col items-end gap-2">
         <div className="flex items-center gap-2 pointer-events-auto">
           <button
             type="button"
@@ -210,7 +212,11 @@ export function HudOverlay({
       </div>
 
       {/* Bottom-Left: Stamina (with ghost bar) + Oil Lamp bar */}
-      <div className="absolute bottom-3 left-3 md:bottom-6 md:left-6 w-36 md:w-56 space-y-2 hud-text-shadow">
+      <div
+        className={`absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] md:bottom-6 md:left-6 space-y-1.5 md:space-y-2 [@media(max-height:520px)]:bottom-[max(0.65rem,env(safe-area-inset-bottom))] [@media(max-height:520px)]:space-y-1 hud-text-shadow ${
+          touchMode ? 'w-36' : 'w-36 md:w-56'
+        }`}
+      >
         <div>
           <div className="flex items-center justify-between text-[11px] text-[#d6c6ad] mb-1">
             <span>Stamina</span>
@@ -248,7 +254,13 @@ export function HudOverlay({
       </div>
 
       {/* Bottom-Center: Boss status timers + Enemy distracted timer + Interact prompt + whisper caption */}
-      <div className="absolute bottom-72 md:bottom-6 left-1/2 -translate-x-1/2 w-[82vw] max-w-[300px] md:max-w-lg text-center space-y-2">
+      <div
+        className={`absolute left-1/2 -translate-x-1/2 text-center space-y-2 ${
+          touchMode
+            ? 'bottom-[max(14.5rem,calc(env(safe-area-inset-bottom)+14rem))] [@media(max-height:520px)]:bottom-[max(0.85rem,env(safe-area-inset-bottom))] w-[80vw] max-w-[300px] [@media(max-height:520px)]:w-[44vw] [@media(max-height:520px)]:max-w-[360px]'
+            : 'bottom-20 lg:bottom-6 w-[76vw] lg:w-[44vw] max-w-lg'
+        }`}
+      >
         {(hud.hitFreezeSeconds > 0 || hud.playerSlowSeconds > 0 || hud.enemyDistractedSeconds > 0) && (
           <div className="flex flex-wrap items-center justify-center gap-2">
             {hud.hitFreezeSeconds > 0 && (
@@ -289,8 +301,9 @@ export function HudOverlay({
         )}
       </div>
 
-      {/* Bottom-Right Desktop Action Buttons: Jump, Run, Hit */}
-      <div className="hidden md:flex absolute bottom-6 right-6 items-center gap-2 pointer-events-auto">
+      {/* Bottom-Right Desktop Action Buttons: Jump, Run, Hit (hidden when touch controls are active) */}
+      {!touchMode && (
+      <div className="flex absolute bottom-6 right-6 items-center gap-2 pointer-events-auto">
         <button
           type="button"
           tabIndex={-1}
@@ -366,6 +379,7 @@ export function HudOverlay({
           )}
         </button>
       </div>
+      )}
     </div>
   );
 }
