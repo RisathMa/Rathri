@@ -419,6 +419,13 @@ export class RathriEngine {
     this.loadMission(id, 'playing');
     if (unlockAudio) {
       this.audio.playTempleBell(0.2);
+      if (id === 2 || id === 4 || id === 6) {
+        this.audio.playDistantDrum(0.18);
+      }
+      if (id === 6) {
+        this.audio.playDistantThunder(0.24);
+        this.audio.playSinhalaWhisper(0.22);
+      }
     }
   }
 
@@ -431,11 +438,13 @@ export class RathriEngine {
 
   public pause(): void {
     if (this.phase === 'playing') {
+      this.audio.pause();
       this.setPhase('paused');
     }
   }
 
   public returnToTitle(): void {
+    this.audio.pause();
     this.loadMission(1, 'title');
   }
 
@@ -1070,6 +1079,8 @@ export class RathriEngine {
       fear: this.fear,
       stamina: this.stamina,
       paused: false,
+      missionId: this.missionId,
+      nightProgress,
     });
   }
 
@@ -1102,6 +1113,7 @@ export class RathriEngine {
 
       if (res.triggeredFreeze) {
         this.audio.playSting();
+        this.audio.playFreezeChill();
         this.showCaption('11th strike! Your hitting power is frozen for 8 seconds!', 4.2);
       }
 
